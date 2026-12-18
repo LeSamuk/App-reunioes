@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { analyzeMeeting, applyAnalysis, describeError } from './ai'
 import { Icon } from './Icon'
 import { formatDate, hms, reportText, textToTranscript, transcriptToText } from './format'
@@ -139,7 +140,7 @@ export function MeetingView({ meeting: m, onChange, onDelete }: Props) {
                   m.decisoes?.length ? `Decisões. ${m.decisoes.join('. ')}` : '',
                 ].join('. ')}
               />
-              <Expandable>
+              <Expandable title="Detalhes">
                 {(m.resumoDetalhado ?? []).map((s, i) => (
                   <div key={i} className="section">
                     <h3 className="section-title">{s.titulo}</h3>
@@ -174,7 +175,7 @@ export function MeetingView({ meeting: m, onChange, onDelete }: Props) {
             onSave: (v) => onChange({ ...m, transcricao: textToTranscript(v) }),
           }}
         >
-          <Expandable>
+          <Expandable title="Transcrição">
             {m.transcricao.length === 0 && <p className="muted small">Vazia.</p>}
             {m.transcricao.map((s, i) => (
               <p key={i} className="transcript-line">
@@ -409,7 +410,7 @@ function Listen({ text }: { text: string }) {
   )
 }
 
-function Expandable({ children }: { children: ReactNode }) {
+function Expandable({ children, title }: { children: ReactNode; title: string }) {
   const [full, setFull] = useState(false)
   const [overflows, setOverflows] = useState(false)
   const innerRef = useRef<HTMLDivElement>(null)
@@ -419,25 +420,51 @@ function Expandable({ children }: { children: ReactNode }) {
     if (el && !full) setOverflows(el.scrollHeight > 270)
   })
 
+  // trava a rolagem por trás e faz o botão "voltar" do celular fechar a tela cheia
+  useEffect(() => {
+    if (!full) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    history.pushState({ telaCheia: true }, '')
+    const onPop = () => setFull(false)
+    window.addEventListener('popstate', onPop)
+    return () => {
+      document.body.style.overflow = prev
+      window.removeEventListener('popstate', onPop)
+    }
+  }, [full])
+
+  const close = () => {
+    if (history.state?.telaCheia) history.back()
+    else setFull(false)
+  }
+
   return (
     <>
-      <div className={full ? 'expand full' : 'expand'}>
-        {full && (
-          <button className="icon-btn close-full" aria-label="Fechar" onClick={() => setFull(false)}>
-            <Icon name="close" />
-          </button>
-        )}
-        <div ref={innerRef} className={!full && overflows ? 'expand-inner clipped' : 'expand-inner'}>
-          {children}
-        </div>
+      <div ref={innerRef} className={overflows ? 'expand-inner clipped' : 'expand-inner'}>
+        {children}
       </div>
-      {!full && overflows && (
+      {overflows && (
         <div className="row end">
           <button className="link-btn small" onClick={() => setFull(true)}>
             Ver tudo
           </button>
         </div>
       )}
+      {full &&
+        // renderizado direto no <body> para ocupar a tela inteira, fora do cartão
+        createPortal(
+          <div className="fullscreen" role="dialog" aria-label={title}>
+            <header className="topbar">
+              <button className="icon-btn light" aria-label="Fechar" onClick={close}>
+                <Icon name="close" />
+              </button>
+              <h1 className="topbar-title">{title}</h1>
+            </header>
+            <div className="fullscreen-body">{children}</div>
+          </div>,
+          document.body,
+        )}
     </>
   )
 }
