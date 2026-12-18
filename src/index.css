@@ -186,3 +186,6 @@ a { color: inherit; }
   .print-only table { width: 100%; border-collapse: collapse; }
   .print-only th, .print-only td { border: 1px solid #bbb; padding: 4px 6px; text-align: left; vertical-align: top; }
 }
+
+.steps { padding-left: 20px; margin: 6px 0 4px; }
+.steps li { margin-bottom: 6px; line-height: 1.45; }

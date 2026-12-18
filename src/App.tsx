@@ -3,11 +3,21 @@ import { MeetingView } from './MeetingView'
 import { RecordView } from './RecordView'
 import { SettingsView } from './SettingsView'
 import { formatDate, hms } from './format'
-import { getApiKey, loadMeetings, saveMeetings } from './storage'
+import { hasAiKey, loadMeetings, saveMeetings, setGeminiKey, setProvider } from './storage'
 import type { Meeting } from './types'
 import { Icon } from './Icon'
 
 type Route = { name: 'list' } | { name: 'record' } | { name: 'settings' } | { name: 'meeting'; id: string }
+
+/** Link de configuração: #/chave/<chave do Gemini> salva a chave e abre o app pronto. */
+function consumeSetupLink() {
+  const m = location.hash.match(/^#\/chave\/(.+)$/)
+  if (!m) return
+  setGeminiKey(decodeURIComponent(m[1]).trim())
+  setProvider('gemini')
+  history.replaceState(null, '', location.pathname + '#/')
+}
+consumeSetupLink()
 
 function parseHash(): Route {
   const h = location.hash.replace(/^#\/?/, '')
@@ -26,7 +36,10 @@ export default function App() {
   const [meetings, setMeetings] = useState<Meeting[]>(loadMeetings)
 
   useEffect(() => {
-    const onHash = () => setRoute(parseHash())
+    const onHash = () => {
+      consumeSetupLink()
+      setRoute(parseHash())
+    }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
@@ -77,10 +90,9 @@ export default function App() {
       </header>
 
       <main className="content">
-        {!getApiKey() && (
+        {!hasAiKey() && (
           <div className="card notice" onClick={() => go('config')}>
-            <strong>Falta um passo:</strong> coloque sua chave da API do Claude em Configurações para gerar
-            resumos e tarefas.
+            <strong>Falta um passo (só uma vez):</strong> toque aqui para ativar o resumo automático gratuito.
           </div>
         )}
 

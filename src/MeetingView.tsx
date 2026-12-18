@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { analyzeMeeting, applyAnalysis, describeError } from './ai'
 import { Icon } from './Icon'
 import { formatDate, hms, reportText, textToTranscript, transcriptToText } from './format'
-import { getApiKey, newId } from './storage'
+import { hasAiKey, newId } from './storage'
 import type { Meeting, Task } from './types'
 
 type Part = 'tudo' | 'tarefas' | 'resumo' | 'detalhado'
@@ -37,7 +37,7 @@ export function MeetingView({ meeting: m, onChange, onDelete }: Props) {
   useEffect(() => {
     if (autoRan.current) return
     autoRan.current = true
-    if (!m.analisadaEm && getApiKey() && m.transcricao.length) run('tudo')
+    if (!m.analisadaEm && hasAiKey() && m.transcricao.length) run('tudo')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -78,7 +78,7 @@ export function MeetingView({ meeting: m, onChange, onDelete }: Props) {
         {error && (
           <div className="card notice small">
             {error}{' '}
-            {!getApiKey() && <a href="#/config">Abrir Configurações</a>}
+            {!hasAiKey() && <a href="#/config">Abrir Configurações</a>}
           </div>
         )}
 
@@ -91,13 +91,13 @@ export function MeetingView({ meeting: m, onChange, onDelete }: Props) {
         {!m.analisadaEm && busy !== 'tudo' && (
           <div className="card">
             <p className="small">Esta reunião ainda não tem resumo.</p>
-            {getApiKey() ? (
+            {hasAiKey() ? (
               <button className="btn primary block" onClick={() => run('tudo')}>
                 Gerar resumo e tarefas
               </button>
             ) : (
               <a className="btn primary block" href="#/config">
-                Configurar chave do Claude
+                Configurar a IA (grátis)
               </a>
             )}
           </div>
