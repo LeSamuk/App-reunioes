@@ -54,3 +54,8 @@ export function setApiKey(key: string) {
 export function newId(): string {
   return crypto.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36)
 }
+
+const WELCOME_KEY = 'reunioes.welcomeSeen'
+export const welcomeSeen = () => localStorage.getItem(WELCOME_KEY) === '1'
+export const setWelcomeSeen = (v: boolean) =>
+  v ? localStorage.setItem(WELCOME_KEY, '1') : localStorage.removeItem(WELCOME_KEY)

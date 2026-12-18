@@ -58,7 +58,7 @@ export function SettingsView() {
 
       <main className="content">
         <section className="card">
-          <h2 className="card-title">Resumo automático</h2>
+          <h2 className="card-title">Inteligência artificial</h2>
 
           <div className="segmented" style={{ margin: '10px 0' }}>
             <button className={provider === 'gemini' ? 'on' : ''} onClick={() => setProv('gemini')}>
@@ -96,10 +96,7 @@ export function SettingsView() {
                   setMsg(null)
                 }}
               />
-              <p className="muted small">
-                Não tem custo e não pede cartão. O plano grátis tem um limite de usos por dia, suficiente para
-                algumas reuniões.
-              </p>
+              <p className="muted small">Grátis, sem cartão.</p>
             </>
           ) : (
             <>
@@ -129,43 +126,29 @@ export function SettingsView() {
         {provider === 'gemini' && setupLink && (
           <section className="card">
             <h2 className="card-title">Configurar outro celular</h2>
-            <p className="muted small">
-              Mande este link para outra pessoa. Quando ela abrir, o app já fica pronto, sem ela precisar criar
-              chave. Mande só para quem você confia: o link contém a sua chave.
-            </p>
+            <p className="muted small">Quem abrir o link já recebe o app pronto. Contém sua chave: mande só para quem confia.</p>
             <button className="btn block" onClick={shareSetup}>
               <Icon name="share" size={18} /> Enviar link de configuração
             </button>
           </section>
         )}
 
-        <section className="card">
-          <h2 className="card-title">Instalar na tela inicial</h2>
-          <ul className="muted small tips">
+        <section className="card soft">
+          <h2 className="card-title">Dicas</h2>
+          <ul className="small tips">
             <li>
-              <strong>iPhone:</strong> no Safari, toque em Compartilhar › “Adicionar à Tela de Início”.
+              Transcrição neste aparelho: {speechSupported() ? <strong>funciona ✓</strong> : <strong>use Safari ou Chrome</strong>}
             </li>
-            <li>
-              <strong>Android:</strong> no Chrome, toque nos três pontinhos › “Adicionar à tela inicial”.
-            </li>
+            <li>iPhone: ative o Ditado em Ajustes › Geral › Teclado.</li>
+            <li>Deixe o app aberto durante a reunião.</li>
+            <li>Diga o nome da pessoa ao combinar uma tarefa.</li>
+            <li>Instale: Compartilhar › Adicionar à Tela de Início.</li>
           </ul>
         </section>
 
-        <section className="card">
-          <h2 className="card-title">Transcrição</h2>
-          <p className="small">
-            Neste navegador:{' '}
-            {speechSupported() ? <strong>funciona ✓</strong> : <strong>não funciona ✗ (use Safari ou Chrome)</strong>}
-          </p>
-          <ul className="muted small tips">
-            <li>Gratuita, feita pelo próprio celular, em português. Precisa de internet.</li>
-            <li>
-              <strong>iPhone:</strong> ative o Ditado em Ajustes › Geral › Teclado › Ativar Ditado.
-            </li>
-            <li>Deixe o app aberto e o celular perto de quem fala durante a reunião.</li>
-            <li>Para aparecer o responsável pela tarefa, diga o nome da pessoa ao combinar.</li>
-          </ul>
-        </section>
+        <button className="btn block" onClick={() => (location.hash = '#/boas-vindas')}>
+          Ver apresentação do app
+        </button>
       </main>
     </div>
   )

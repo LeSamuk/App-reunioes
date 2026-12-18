@@ -86,7 +86,7 @@ export function RecordView({ onSave }: { onSave: (m: Meeting) => void }) {
                 Chrome. Você ainda pode colar uma transcrição pronta abaixo.
               </p>
             )}
-            <p className="muted small">Cole o texto de uma reunião para gerar o resumo e as tarefas.</p>
+            <p className="muted small">Cole o texto de uma reunião pronta.</p>
             <textarea
               className="input textarea"
               rows={14}
@@ -109,19 +109,20 @@ export function RecordView({ onSave }: { onSave: (m: Meeting) => void }) {
                 <Icon name="mic" size={40} />
               </div>
               <div className="timer">{hms(sp.elapsed)}</div>
-              <div className="muted small">
-                {sp.status === 'recording'
-                  ? 'Ouvindo… mantenha o app aberto e a tela ligada'
-                  : sp.status === 'paused'
-                    ? 'Pausado'
-                    : 'Toque para começar a transcrever'}
-              </div>
+              {sp.status === 'recording' ? (
+                <div className="bars" aria-label="Ouvindo">
+                  <span /><span /><span /><span /><span />
+                </div>
+              ) : (
+                <div className="muted small">{sp.status === 'paused' ? 'Pausado' : 'Pronto para gravar'}</div>
+              )}
+              {sp.status === 'recording' && <div className="muted small">Mantenha o app aberto</div>}
             </div>
 
             {sp.error && <div className="card notice small">{sp.error}</div>}
 
             <div className="card live" ref={listRef}>
-              {!hasContent && <p className="muted small">A transcrição aparece aqui em tempo real.</p>}
+              {!hasContent && <p className="muted small center">O texto aparece aqui enquanto você fala.</p>}
               {sp.segments.map((s, i) => (
                 <p key={i}>
                   <span className="ts">{hms(s.t)}</span> {s.text}

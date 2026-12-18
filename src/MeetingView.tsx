@@ -70,10 +70,15 @@ export function MeetingView({ meeting: m, onChange, onDelete }: Props) {
       </header>
 
       <main className="content">
-        <p className="muted small center">
-          {formatDate(m.criadaEm)}
-          {m.duracao > 0 && ` · ${hms(m.duracao)}`}
-        </p>
+        <div className="meta-chips">
+          <span>{formatDate(m.criadaEm)}</span>
+          {m.duracao > 0 && <span>⏱ {hms(m.duracao)}</span>}
+          {m.tarefas.length > 0 && (
+            <span>
+              ✓ {m.tarefas.filter((t) => t.feita).length}/{m.tarefas.length}
+            </span>
+          )}
+        </div>
 
         {error && (
           <div className="card notice small">
@@ -84,16 +89,16 @@ export function MeetingView({ meeting: m, onChange, onDelete }: Props) {
 
         {busy === 'tudo' && (
           <div className="card loading">
-            <span className="spinner" /> Gerando resumo e tarefas…
+            <span className="spinner" /> Preparando resumo e tarefas…
           </div>
         )}
 
         {!m.analisadaEm && busy !== 'tudo' && (
           <div className="card">
-            <p className="small">Esta reunião ainda não tem resumo.</p>
+            <p className="small center">Esta reunião ainda não tem resumo.</p>
             {hasAiKey() ? (
               <button className="btn primary block" onClick={() => run('tudo')}>
-                Gerar resumo e tarefas
+                Gerar resumo
               </button>
             ) : (
               <a className="btn primary block" href="#/config">
@@ -114,6 +119,8 @@ export function MeetingView({ meeting: m, onChange, onDelete }: Props) {
 
             <Card
               title="Resumo"
+              icon="summary"
+              soft
               busy={busy === 'resumo'}
               onRegenerate={() => confirmRegen('resumo', run)}
               editable={{
@@ -125,7 +132,7 @@ export function MeetingView({ meeting: m, onChange, onDelete }: Props) {
               <p className="prose">{m.resumo}</p>
             </Card>
 
-            <Card title="Resumo Detalhado" busy={busy === 'detalhado'} onRegenerate={() => confirmRegen('detalhado', run)}>
+            <Card title="Detalhes" icon="list" busy={busy === 'detalhado'} onRegenerate={() => confirmRegen('detalhado', run)}>
               <Listen
                 text={[
                   ...(m.resumoDetalhado ?? []).map((s) => `${s.titulo}. ${s.itens.join('. ')}`),
@@ -160,6 +167,8 @@ export function MeetingView({ meeting: m, onChange, onDelete }: Props) {
 
         <Card
           title="Transcrição"
+          icon="text"
+          soft
           editable={{
             value: transcriptToText(m.transcricao),
             onSave: (v) => onChange({ ...m, transcricao: textToTranscript(v) }),
@@ -192,6 +201,8 @@ function confirmRegen(part: Part, run: (p: Part) => void) {
 
 function Card(props: {
   title: string
+  icon?: string
+  soft?: boolean
   children: ReactNode
   busy?: boolean
   onRegenerate?: () => void
@@ -202,9 +213,16 @@ function Card(props: {
   const [editing, setEditing] = useState<string | null>(null)
 
   return (
-    <section className="card">
+    <section className={props.soft ? 'card soft' : 'card'}>
       <div className="card-head">
-        <h2 className="card-title">{props.title}</h2>
+        <h2 className="card-title">
+          {props.icon && (
+            <span className="card-badge">
+              <Icon name={props.icon} size={19} />
+            </span>
+          )}
+          {props.title}
+        </h2>
         <div className="card-actions">
           {props.onAdd && (
             <button className="icon-btn" aria-label="Adicionar" onClick={props.onAdd}>
@@ -228,8 +246,9 @@ function Card(props: {
           </button>
         </div>
       </div>
-      {open &&
-        (editing !== null ? (
+      {open && (
+        <div className="card-body">
+        {editing !== null ? (
           <div>
             <textarea
               className="input textarea"
@@ -254,7 +273,9 @@ function Card(props: {
           </div>
         ) : (
           props.children
-        ))}
+        )}
+        </div>
+      )}
     </section>
   )
 }
@@ -272,7 +293,7 @@ function TasksCard(props: { tasks: Task[]; onChange: (t: Task[]) => void; onRege
   }
 
   return (
-    <Card title="Itens de Ação" onAdd={add} onRegenerate={props.onRegenerate} busy={props.busy}>
+    <Card title="Tarefas" icon="check" onAdd={add} onRegenerate={props.onRegenerate} busy={props.busy}>
       {tasks.length === 0 && <p className="muted small">Nenhuma tarefa foi identificada.</p>}
       <ul className="tasks">
         {tasks.map((t) =>
@@ -302,13 +323,12 @@ function TasksCard(props: { tasks: Task[]; onChange: (t: Task[]) => void; onRege
               <div className="task-body">
                 <div className="task-text">
                   {t.descricao}
-                  {t.momento && <span className="muted"> ({t.momento})</span>}
                 </div>
                 <div className="chips">
-                  <span className={`chip ${t.responsavel ? '' : 'empty'}`}>
+                  <span className={`chip ${t.responsavel ? '' : 'none'}`}>
                     <Icon name="person" size={14} /> {t.responsavel ?? 'Sem responsável'}
                   </span>
-                  <span className={`chip ${t.prazo ? '' : 'empty'}`}>
+                  <span className={`chip ${t.prazo ? 'when' : 'none'}`}>
                     <Icon name="calendar" size={14} /> {t.prazo ?? 'Sem prazo'}
                   </span>
                 </div>
@@ -414,7 +434,7 @@ function Expandable({ children }: { children: ReactNode }) {
       {!full && overflows && (
         <div className="row end">
           <button className="link-btn small" onClick={() => setFull(true)}>
-            Tela cheia ⛶
+            Ver tudo
           </button>
         </div>
       )}
@@ -447,14 +467,13 @@ function ReportCard({ meeting }: { meeting: Meeting }) {
   }
 
   return (
-    <Card title="Relatório da reunião">
-      <p className="muted small">Compartilhe o resumo, as decisões e as tarefas, ou salve em PDF.</p>
-      <div className="row gap wrap">
+    <Card title="Relatório" icon="share">
+            <div className="btn-grid">
         <button className="btn primary" onClick={share}>
-          <Icon name="share" size={18} /> Compartilhar
+          <Icon name="share" size={18} /> Enviar
         </button>
         <button className="btn" onClick={() => window.print()}>
-          <Icon name="print" size={18} /> Salvar PDF
+          <Icon name="print" size={18} /> PDF
         </button>
         <button className="btn" onClick={copy}>
           <Icon name="copy" size={18} /> Copiar
